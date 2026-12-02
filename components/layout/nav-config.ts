@@ -99,11 +99,32 @@ export const PRIMARY_NAV_TABS: NavItem[] = [
   },
 ];
 
-export function filterPrimaryNavForRole(role: UserRole): NavItem[] {
-  return PRIMARY_NAV_TABS.filter((item) => {
-    if (!item.roles) return true;
-    return item.roles.includes(role);
-  });
+export type NavAccess = {
+  /** Cashier was authorized to adjust stock and prices. */
+  canAdjust?: boolean;
+};
+
+const CASHIER_PATHS = new Set(["/pos", "/sales"]);
+
+function itemVisibleToRole(
+  item: NavItem,
+  role: UserRole,
+  access?: NavAccess
+): boolean {
+  if (role === "cashier") {
+    if (CASHIER_PATHS.has(item.href)) return true;
+    if (access?.canAdjust && item.href === "/inventory/stock") return true;
+    return false;
+  }
+  if (!item.roles) return true;
+  return item.roles.includes(role);
+}
+
+export function filterPrimaryNavForRole(
+  role: UserRole,
+  access?: NavAccess
+): NavItem[] {
+  return PRIMARY_NAV_TABS.filter((item) => itemVisibleToRole(item, role, access));
 }
 
 export const NAV_SECTIONS: NavSection[] = [
@@ -232,19 +253,19 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Users",
         href: "/settings/users",
         icon: Users,
-        roles: ["owner", "manager"],
+        roles: ["owner"],
       },
     ],
   },
 ];
 
-export function filterNavForRole(role: UserRole): NavSection[] {
+export function filterNavForRole(
+  role: UserRole,
+  access?: NavAccess
+): NavSection[] {
   return NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => {
-      if (!item.roles) return true;
-      return item.roles.includes(role);
-    }),
+    items: section.items.filter((item) => itemVisibleToRole(item, role, access)),
   })).filter((section) => section.items.length > 0);
 }
 

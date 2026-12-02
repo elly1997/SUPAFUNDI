@@ -435,6 +435,8 @@ const updateUserSchema = z.object({
   role: z.enum(USER_ROLES),
   outletId: z.string().uuid().nullable().optional(),
   isActive: z.boolean(),
+  canDownloadBackups: z.boolean().optional(),
+  canAdjust: z.boolean().optional(),
 });
 
 export async function updateOrganizationUser(
@@ -446,7 +448,7 @@ export async function updateOrganizationUser(
     const { organizationId, userId: actorId, role: actorRole } =
       await requireManager();
     if (!canInviteUsers(actorRole)) {
-      return { ok: false, message: "Only owners and managers can edit users." };
+      return { ok: false, message: "Only an owner can edit users." };
     }
     if (input.role === "owner" && !canAssignOwnerRole(actorRole)) {
       return { ok: false, message: "Only owners can assign the owner role." };
@@ -485,6 +487,11 @@ export async function updateOrganizationUser(
         role: input.role,
         outlet_id: input.outletId ?? null,
         is_active: input.isActive,
+        can_download_backups:
+          input.role === "manager" ? Boolean(input.canDownloadBackups) : false,
+        can_adjust: input.role === "cashier" ? Boolean(input.canAdjust) : false,
+        adjustment_authorized_by:
+          input.role === "cashier" && input.canAdjust ? actorId : null,
       })
       .eq("id", userId)
       .eq("organization_id", organizationId);

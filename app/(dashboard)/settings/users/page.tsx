@@ -8,7 +8,7 @@ export default function UsersSettingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Users"
-        description="Invite staff and assign them to outlets. Owners and managers can send email invites."
+        description="Owners invite managers and cashiers with a 24-hour WhatsApp or email link. They set their own username and password on first open."
       />
       <UsersSettingsClient />
     </div>

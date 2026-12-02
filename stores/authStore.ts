@@ -15,6 +15,8 @@ export type AuthSession = {
   organizationId: string;
   organizationName: string;
   outletId: string | null;
+  canDownloadBackups: boolean;
+  canAdjust: boolean;
 };
 
 type AuthState = {

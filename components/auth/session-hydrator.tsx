@@ -29,6 +29,8 @@ export function SessionHydrator({
         organizationId: profile.organizationId,
         organizationName: profile.organizationName,
         outletId: profile.outletId,
+        canDownloadBackups: profile.canDownloadBackups,
+        canAdjust: profile.canAdjust,
       },
       outlets
     );

@@ -7,13 +7,14 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { resolveLoginEmailAction } from "@/lib/actions/staff-invites";
 import {
   signInWithPasswordClient,
   signUpWithPasswordClient,
 } from "@/lib/auth/client-auth";
 
 const signInSchema = z.object({
-  email: z.string().trim().email("Enter a valid email"),
+  identifier: z.string().trim().min(3, "Enter your username or email"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
@@ -63,14 +64,14 @@ export function LoginForm() {
     const form = event.currentTarget;
     const fd = new FormData(form);
     const parsed = signInSchema.safeParse({
-      email: fd.get("email"),
+      identifier: fd.get("identifier"),
       password: fd.get("password"),
     });
     if (!parsed.success) {
       const fieldErrors = errorsFromZod(parsed.error);
       setSignInErrors(fieldErrors);
       toast.error(
-        fieldErrors.email ??
+        fieldErrors.identifier ??
           fieldErrors.password ??
           "Please fix the highlighted fields"
       );
@@ -79,8 +80,13 @@ export function LoginForm() {
 
     setLoading(true);
     try {
+      const resolved = await resolveLoginEmailAction(parsed.data.identifier);
+      if (!resolved.ok) {
+        toast.error(resolved.message);
+        return;
+      }
       const res = await signInWithPasswordClient(
-        parsed.data.email,
+        resolved.email,
         parsed.data.password
       );
       if (res.ok) {
@@ -200,16 +206,18 @@ export function LoginForm() {
             New here? Use <strong>Create account</strong> first, then sign in.
           </p>
           <div className="space-y-2">
-            <Label htmlFor="signin-email">Email</Label>
+            <Label htmlFor="signin-identifier">Username or email</Label>
             <Input
-              id="signin-email"
-              name="email"
-              type="email"
-              autoComplete="email"
+              id="signin-identifier"
+              name="identifier"
+              type="text"
+              autoComplete="username"
               disabled={loading}
             />
-            {signInErrors.email && (
-              <p className="text-xs text-destructive">{signInErrors.email}</p>
+            {signInErrors.identifier && (
+              <p className="text-xs text-destructive">
+                {signInErrors.identifier}
+              </p>
             )}
           </div>
           <div className="space-y-2">

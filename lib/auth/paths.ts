@@ -3,6 +3,8 @@ export const AUTH_PUBLIC_PATHS = [
   "/login",
   "/setup",
   "/set-password",
+  "/join",
+  "/activate",
   "/auth/callback",
   "/auth/confirm",
 ] as const;

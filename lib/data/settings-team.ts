@@ -105,7 +105,9 @@ export async function loadUsersForSettings(
   const supabase = await createServerSupabaseClient();
   const { data: profiles, error } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, outlet_id, is_active")
+    .select(
+      "id, email, full_name, role, outlet_id, is_active, username, must_change_credentials, can_download_backups, can_adjust, credentials_deadline"
+    )
     .eq("organization_id", organizationId)
     .order("full_name");
   if (error) throw new Error(error.message);
@@ -141,7 +143,9 @@ export async function loadUsersForSettings(
 
   return (profiles ?? []).map((p) => {
     const authUser = authById.get(p.id) ?? null;
-    const invite_status = deriveInviteStatus(p.is_active, authUser);
+    const invite_status = p.must_change_credentials
+      ? "pending_invite"
+      : deriveInviteStatus(p.is_active, authUser);
     const homeOutletId = p.outlet_id != null ? String(p.outlet_id) : null;
     const granted = (grantedByUser.get(p.id) ?? []).filter(
       (name) => name !== (homeOutletId ? outletMap.get(homeOutletId) : null)
@@ -157,6 +161,13 @@ export async function loadUsersForSettings(
       is_active: Boolean(p.is_active),
       invite_status,
       invited_at: authUser?.invited_at ?? null,
+      username: p.username != null ? String(p.username) : null,
+      must_change_credentials: Boolean(p.must_change_credentials),
+      can_download_backups: Boolean(p.can_download_backups),
+      can_adjust: Boolean(p.can_adjust),
+      setup_deadline: p.credentials_deadline
+        ? String(p.credentials_deadline)
+        : null,
     };
   });
 }

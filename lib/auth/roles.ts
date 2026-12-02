@@ -17,9 +17,40 @@ export function canManageSettings(role: UserRole | null): boolean {
   return role === "owner" || role === "manager";
 }
 
-/** Owners and managers may invite or edit team members. */
+/**
+ * Only owners may invite. Managers keep every other manager task, but an
+ * invite from a manager is rejected.
+ */
 export function canInviteUsers(role: UserRole | null): boolean {
-  return canManageSettings(role);
+  return role === "owner";
+}
+
+/** Owners always. Managers only after an owner grants backup download. */
+export function canDownloadBackups(
+  role: UserRole | null,
+  granted = false
+): boolean {
+  if (role === "owner") return true;
+  if (role === "manager") return granted;
+  return false;
+}
+
+/** Managers may open reports. Only owners may post or change them. */
+export function canEditReports(role: UserRole | null): boolean {
+  return role === "owner";
+}
+
+/**
+ * Stock and price adjustments. Cashiers stay blocked until a specific
+ * manager or owner turns this on for that person.
+ */
+export function canAdjustInventory(
+  role: UserRole | null,
+  granted = false
+): boolean {
+  if (role === "owner" || role === "manager") return true;
+  if (role === "cashier") return granted;
+  return false;
 }
 
 /** Owners and managers may approve inter-outlet stock transfers. */
@@ -53,7 +84,7 @@ export function canSwitchOutlets(role: UserRole | null): boolean {
 }
 
 export function canManageUsers(role: UserRole | null): boolean {
-  return role === "owner" || role === "manager";
+  return role === "owner";
 }
 
 export function canUsePos(role: UserRole | null): boolean {

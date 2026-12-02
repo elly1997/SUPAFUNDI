@@ -457,7 +457,13 @@ export async function backfillMissingGlJournals(
   limit = 200
 ): Promise<GlBackfillResult | { ok: false; message: string }> {
   try {
-    await requireManagerContext();
+    const manager = await requireManagerContext();
+    if (manager.role !== "owner") {
+      return {
+        ok: false,
+        message: "Only an owner can change posted report journals.",
+      };
+    }
     const ctx = await requireOrgContext();
     const supabase = await createServerSupabaseClient();
     const batchLimit = Math.min(Math.max(limit, 1), 500);

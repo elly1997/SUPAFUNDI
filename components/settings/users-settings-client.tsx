@@ -41,11 +41,12 @@ import { fetchOrgOutlets } from "@/lib/api/org-outlets-fetch";
 import { resolveDefaultOutletId } from "@/lib/outlets/resolve-default";
 import { UserInviteStatusBadge } from "@/components/settings/user-invite-status-badge";
 import { fetchSettingsUsers } from "@/lib/api/settings-team-fetch";
+import { updateOrganizationUser } from "@/lib/actions/settings";
 import {
-  inviteOrganizationUser,
-  resendOrganizationUserInvite,
-  updateOrganizationUser,
-} from "@/lib/actions/settings";
+  createStaffInviteAction,
+  reissueStaffInviteAction,
+} from "@/lib/actions/staff-invites";
+import type { StaffInviteShare } from "@/lib/actions/staff-invites";
 import { useAuthStore } from "@/stores/authStore";
 import {
   assignUserToOutlet,
@@ -59,18 +60,24 @@ type IssuedOtp = Extract<IssueOutletAccessOtpResult, { ok: true }>;
 type AssignedOutlet = Extract<AssignUserToOutletResult, { ok: true }>;
 
 const ROLE_LABELS: Record<(typeof USER_ROLES)[number], string> = {
-  owner: "Owner — full access, switch outlets",
-  manager: "Manager — approve transfers, invite staff",
-  cashier: "Cashier — POS and daily sales",
+  owner: "Owner — all outlets, reports, invites, backups",
+  manager: "Manager — one outlet, view reports, cannot invite",
+  cashier: "Cashier — POS and sales only, no adjustments until authorized",
   accountant: "Accountant — finance and reports",
   sales_rep: "Sales rep — POS and customer sales",
   viewer: "Viewer — read-only reports",
 };
 
+const INVITE_ROLES = ["owner", "manager", "cashier"] as const;
+
 export function UsersSettingsClient() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<UserRow | null>(null);
-  const [email, setEmail] = useState("");
+  const [channel, setChannel] = useState<"whatsapp" | "email">("whatsapp");
+  const [contact, setContact] = useState("");
+  const [share, setShare] = useState<StaffInviteShare | null>(null);
+  const [allowBackup, setAllowBackup] = useState(false);
+  const [allowAdjust, setAllowAdjust] = useState(false);
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<string>("cashier");
   const [outletId, setOutletId] = useState("");
@@ -118,7 +125,10 @@ export function UsersSettingsClient() {
 
   const reset = () => {
     setEdit(null);
-    setEmail("");
+    setChannel("whatsapp");
+    setContact("");
+    setAllowBackup(false);
+    setAllowAdjust(false);
     setFullName("");
     setRole("cashier");
     setOutletId(defaultOutletId);
@@ -133,31 +143,42 @@ export function UsersSettingsClient() {
           role: role as (typeof USER_ROLES)[number],
           outletId: outletId || null,
           isActive,
+          canDownloadBackups: allowBackup,
+          canAdjust: allowAdjust,
         });
       }
-      return inviteOrganizationUser({
-        email,
+      return createStaffInviteAction({
         fullName,
-        role: role as (typeof USER_ROLES)[number],
+        role: role as "owner" | "manager" | "cashier",
         outletId: outletId || null,
+        channel,
+        contact,
       });
     },
     onSuccess: (r) => {
-      if (r.ok) {
-        toast.success(edit ? "User updated" : "Invitation sent");
-        setOpen(false);
-        reset();
-        queryClient.invalidateQueries({ queryKey: ["settings-users"] });
-        queryClient.invalidateQueries({ queryKey: ["org-outlets"] });
-      } else toast.error(r.message);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if ("share" in r && r.share) {
+        setShare(r.share as StaffInviteShare);
+        toast.success("Invite link ready. Send it by WhatsApp or email.");
+      } else {
+        toast.success("User updated");
+      }
+      setOpen(false);
+      reset();
+      queryClient.invalidateQueries({ queryKey: ["settings-users"] });
+      queryClient.invalidateQueries({ queryKey: ["org-outlets"] });
     },
   });
 
   const resendMut = useMutation({
-    mutationFn: (userId: string) => resendOrganizationUserInvite(userId),
+    mutationFn: (userId: string) => reissueStaffInviteAction(userId),
     onSuccess: (r) => {
       if (r.ok) {
-        toast.success("Invitation resent");
+        setShare(r.share);
+        toast.success("New 24-hour link ready");
         queryClient.invalidateQueries({ queryKey: ["settings-users"] });
       } else toast.error(r.message);
     },
@@ -342,10 +363,10 @@ export function UsersSettingsClient() {
                           size="sm"
                           disabled={resendMut.isPending}
                           onClick={() => resendMut.mutate(u.id)}
-                          title="Resend invitation email"
+                          title="Issue a new 24-hour link"
                         >
                           <Mail className="mr-1 h-4 w-4" />
-                          Resend
+                          New link
                         </Button>
                       ) : null}
                       {canAssignOutlet && u.role !== "owner" ? (
@@ -380,6 +401,8 @@ export function UsersSettingsClient() {
                             setRole(u.role);
                             setOutletId(u.outlet_id ?? "");
                             setIsActive(u.is_active);
+                            setAllowBackup(u.can_download_backups);
+                            setAllowAdjust(u.can_adjust);
                             setOpen(true);
                           }}
                         >
@@ -408,14 +431,40 @@ export function UsersSettingsClient() {
           </DialogHeader>
           <div className="space-y-4">
             {!edit && (
-              <div className="space-y-2">
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
+              <>
+                <div className="space-y-2">
+                  <Label>Send the link by</Label>
+                  <Select
+                    value={channel}
+                    onValueChange={(v) =>
+                      setChannel(v === "email" ? "email" : "whatsapp")
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                      <SelectItem value="email">Email</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>{channel === "email" ? "Email" : "WhatsApp number"}</Label>
+                  <Input
+                    type={channel === "email" ? "email" : "tel"}
+                    value={contact}
+                    placeholder={
+                      channel === "email" ? "name@email.com" : "0712 000 000"
+                    }
+                    onChange={(e) => setContact(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    The link expires in 24 hours. If they do not set a username
+                    and password by then, it closes until you send a new one.
+                  </p>
+                </div>
+              </>
             )}
             <div className="space-y-2">
               <Label>Full name</Label>
@@ -428,7 +477,9 @@ export function UsersSettingsClient() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {assignableRoles.map((r) => (
+                  {(edit ? assignableRoles : INVITE_ROLES.filter(
+                    (r) => r !== "owner" || canAssignOwner
+                  )).map((r) => (
                     <SelectItem key={r} value={r} className="capitalize">
                       {r.replace("_", " ")}
                     </SelectItem>
@@ -486,12 +537,92 @@ export function UsersSettingsClient() {
                 Active
               </label>
             )}
+            {edit && role === "manager" && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={allowBackup}
+                  onChange={(e) => setAllowBackup(e.target.checked)}
+                />
+                Allow backup downloads
+              </label>
+            )}
+            {edit && role === "cashier" && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={allowAdjust}
+                  onChange={(e) => setAllowAdjust(e.target.checked)}
+                />
+                Authorize stock and price adjustments
+              </label>
+            )}
           </div>
           <DialogFooter>
             <Button disabled={saveMut.isPending} onClick={() => saveMut.mutate()}>
-              {saveMut.isPending ? "Saving…" : edit ? "Update" : "Send invite"}
+              {saveMut.isPending ? "Saving…" : edit ? "Update" : "Create link"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!share} onOpenChange={(v) => !v && setShare(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send this invite</DialogTitle>
+          </DialogHeader>
+          {share ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {share.fullName} will join as {share.role}. The link expires{" "}
+                {new Date(share.expiresAt).toLocaleString("en-GB", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+                . They must choose a new username and password or the link closes.
+              </p>
+              <textarea
+                readOnly
+                className="min-h-36 w-full rounded-md border border-border bg-muted/40 p-3 text-sm"
+                value={share.message}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(share.message).then(
+                      () => toast.success("Message copied"),
+                      () => toast.error("Copy failed")
+                    );
+                  }}
+                >
+                  <Copy className="mr-1 h-4 w-4" />
+                  Copy
+                </Button>
+                {share.whatsappUrl ? (
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      window.open(share.whatsappUrl ?? "", "_blank", "noopener")
+                    }
+                  >
+                    Open WhatsApp
+                  </Button>
+                ) : null}
+                {share.mailtoUrl ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      window.location.href = share.mailtoUrl ?? "";
+                    }}
+                  >
+                    Open email
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </DialogContent>
       </Dialog>
 

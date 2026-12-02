@@ -42,11 +42,12 @@ type Props = {
 export function PosModuleNav({ className, compact = false }: Props) {
   const pathname = usePathname();
   const role = useAuthStore((s) => s.session?.role);
+  const canAdjust = useAuthStore((s) => s.session?.canAdjust ?? false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   if (!role) return null;
 
-  const allTabs = filterPrimaryNavForRole(role);
+  const allTabs = filterPrimaryNavForRole(role, { canAdjust });
   const modules = pickPosModules(allTabs);
   const moduleHrefs = new Set(modules.map((m) => m.href));
   const overflow = allTabs.filter((t) => !moduleHrefs.has(t.href));

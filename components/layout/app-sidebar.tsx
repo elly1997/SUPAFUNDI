@@ -108,6 +108,7 @@ function NavSectionBlock({
 export function AppSidebar() {
   const pathname = usePathname();
   const role = useAuthStore((s) => s.session?.role);
+  const canAdjust = useAuthStore((s) => s.session?.canAdjust ?? false);
   const collapsed = useSettingsStore((s) => s.sidebarCollapsed);
   const setCollapsed = useSettingsStore((s) => s.setSidebarCollapsed);
 
@@ -115,7 +116,7 @@ export function AppSidebar() {
     return null;
   }
 
-  const sections = filterNavForRole(role);
+  const sections = filterNavForRole(role, { canAdjust });
 
   return (
     <aside

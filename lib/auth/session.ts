@@ -2,7 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { isUserRole, type UserRole } from "@/lib/auth/roles";
+import {
+  canAdjustInventory,
+  canDownloadBackups,
+  isUserRole,
+  type UserRole,
+} from "@/lib/auth/roles";
 import { getPublicSupabaseEnv } from "@/lib/env/public";
 
 export type SessionProfile = {
@@ -13,6 +18,9 @@ export type SessionProfile = {
   organizationId: string;
   organizationName: string;
   outletId: string | null;
+  canDownloadBackups: boolean;
+  canAdjust: boolean;
+  mustChangeCredentials: boolean;
 };
 
 /** Request-scoped — layout + pages must not each hit Supabase auth separately. */
@@ -31,7 +39,9 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("full_name, role, organization_id, outlet_id")
+    .select(
+      "full_name, role, organization_id, outlet_id, can_download_backups, can_adjust, must_change_credentials"
+    )
     .eq("id", user.id)
     .maybeSingle();
 
@@ -58,5 +68,11 @@ export const getSessionProfile = cache(async (): Promise<SessionProfile | null> 
     organizationId: profile.organization_id,
     organizationName: org?.name ?? "Organization",
     outletId: profile.outlet_id,
+    canDownloadBackups: canDownloadBackups(
+      roleRaw,
+      Boolean(profile.can_download_backups)
+    ),
+    canAdjust: canAdjustInventory(roleRaw, Boolean(profile.can_adjust)),
+    mustChangeCredentials: Boolean(profile.must_change_credentials),
   };
 });

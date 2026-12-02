@@ -20,6 +20,9 @@ export default async function DashboardLayout({
   if (!profile) {
     redirect("/setup");
   }
+  if (profile.mustChangeCredentials) {
+    redirect("/activate");
+  }
 
   const outlets = await getCachedOutlets(profile.organizationId);
 

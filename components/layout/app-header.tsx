@@ -60,7 +60,9 @@ export function AppHeader({ outlets }: AppHeaderProps) {
       stored: activeOutletId,
       profileOutletId: session.outletId,
     }) ?? "";
-  const mobileSections = filterNavForRole(session.role);
+  const mobileSections = filterNavForRole(session.role, {
+    canAdjust: session.canAdjust,
+  });
   const isPos = pathname === "/pos" || pathname.startsWith("/pos/");
 
   const onOutletChange = (outletId: string) => {

@@ -12,12 +12,13 @@ import { useAuthStore } from "@/stores/authStore";
 export function AppNavTabs() {
   const pathname = usePathname();
   const role = useAuthStore((s) => s.session?.role);
+  const canAdjust = useAuthStore((s) => s.session?.canAdjust ?? false);
 
   if (!role) {
     return null;
   }
 
-  const tabs = filterPrimaryNavForRole(role);
+  const tabs = filterPrimaryNavForRole(role, { canAdjust });
 
   return (
     <nav

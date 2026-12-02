@@ -185,6 +185,9 @@ function ProfitLossPanel({
 
 export function ReportsAnalyticsClient() {
   const outletId = useAuthStore((s) => s.activeOutletId);
+  const canDownloadBackups = useAuthStore(
+    (s) => s.session?.canDownloadBackups ?? false
+  );
   const [tab, setTab] = useState<ReportTabId>("overview");
   const [fromDate, setFromDate] = useState(defaultFromDate());
   const [toDate, setToDate] = useState(defaultToDate());
@@ -559,17 +562,19 @@ export function ReportsAnalyticsClient() {
           <Printer className="mr-1.5 size-3.5" />
           Print
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="h-8 rounded-lg"
-          disabled={exporting}
-          onClick={() => void exportCsv()}
-        >
-          <Download className="mr-1.5 size-3.5" />
-          {exporting ? "…" : "CSV"}
-        </Button>
+        {canDownloadBackups ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="h-8 rounded-lg"
+            disabled={exporting}
+            onClick={() => void exportCsv()}
+          >
+            <Download className="mr-1.5 size-3.5" />
+            {exporting ? "…" : "CSV"}
+          </Button>
+        ) : null}
         <Link
           href="/inventory/stock"
           className={cn(

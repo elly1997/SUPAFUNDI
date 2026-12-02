@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { BusinessExportType } from "@/lib/backup/business-export-types";
 import { buildBusinessExportCsv } from "@/lib/backup/export-business";
-import { requireManagerContext } from "@/lib/server/require-manager";
+import { assertCanDownloadBackups } from "@/lib/server/access-flags";
 
 const VALID_TYPES = new Set<BusinessExportType>([
   "customers",
@@ -15,7 +15,7 @@ const VALID_TYPES = new Set<BusinessExportType>([
 
 export async function GET(request: Request) {
   try {
-    await requireManagerContext();
+    await assertCanDownloadBackups();
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type") as BusinessExportType | null;

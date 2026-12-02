@@ -4,11 +4,11 @@ import {
   type CatalogBackupJson,
 } from "@/lib/backup/export-catalog";
 import { catalogBackupToWorkbookBuffer } from "@/lib/backup/catalog-xlsx";
-import { requireManagerContext } from "@/lib/server/require-manager";
+import { assertCanDownloadBackups } from "@/lib/server/access-flags";
 
 export async function GET(request: Request) {
   try {
-    await requireManagerContext();
+    await assertCanDownloadBackups();
 
     const { searchParams } = new URL(request.url);
     const outletId = searchParams.get("outletId");

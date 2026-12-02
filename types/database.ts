@@ -59,6 +59,12 @@ export type Database = {
           email: string | null;
           role: string;
           is_active: boolean;
+          username: string | null;
+          must_change_credentials: boolean;
+          credentials_deadline: string | null;
+          can_download_backups: boolean;
+          can_adjust: boolean;
+          adjustment_authorized_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -71,6 +77,12 @@ export type Database = {
           email?: string | null;
           role: string;
           is_active?: boolean;
+          username?: string | null;
+          must_change_credentials?: boolean;
+          credentials_deadline?: string | null;
+          can_download_backups?: boolean;
+          can_adjust?: boolean;
+          adjustment_authorized_by?: string | null;
         };
         Update: {
           organization_id?: string | null;
@@ -80,6 +92,61 @@ export type Database = {
           email?: string | null;
           role?: string;
           is_active?: boolean;
+          username?: string | null;
+          must_change_credentials?: boolean;
+          credentials_deadline?: string | null;
+          can_download_backups?: boolean;
+          can_adjust?: boolean;
+          adjustment_authorized_by?: string | null;
+        };
+        Relationships: [];
+      };
+      staff_invites: {
+        Row: {
+          id: string;
+          organization_id: string;
+          outlet_id: string | null;
+          user_id: string | null;
+          role: string;
+          full_name: string;
+          channel: string;
+          contact: string;
+          token: string;
+          temp_username: string;
+          expires_at: string;
+          activated_at: string | null;
+          collapsed_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          outlet_id?: string | null;
+          user_id?: string | null;
+          role: string;
+          full_name: string;
+          channel: string;
+          contact: string;
+          token: string;
+          temp_username: string;
+          expires_at: string;
+          activated_at?: string | null;
+          collapsed_at?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          outlet_id?: string | null;
+          user_id?: string | null;
+          role?: string;
+          full_name?: string;
+          channel?: string;
+          contact?: string;
+          token?: string;
+          temp_username?: string;
+          expires_at?: string;
+          activated_at?: string | null;
+          collapsed_at?: string | null;
         };
         Relationships: [];
       };

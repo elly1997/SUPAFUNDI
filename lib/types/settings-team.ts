@@ -22,4 +22,9 @@ export type UserRow = {
   is_active: boolean;
   invite_status: UserInviteStatus;
   invited_at: string | null;
+  username: string | null;
+  must_change_credentials: boolean;
+  can_download_backups: boolean;
+  can_adjust: boolean;
+  setup_deadline: string | null;
 };

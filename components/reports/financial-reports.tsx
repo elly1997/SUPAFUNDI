@@ -19,6 +19,7 @@ import {
 } from "@/lib/actions/gl-backfill";
 import { getFinancialReports } from "@/lib/actions/reports";
 import { formatTzs } from "@/lib/utils/currency";
+import { useAuthStore } from "@/stores/authStore";
 
 type FinancialReportsProps = {
   fromDate?: string;
@@ -27,6 +28,7 @@ type FinancialReportsProps = {
 
 export function FinancialReports({ fromDate, toDate }: FinancialReportsProps) {
   const queryClient = useQueryClient();
+  const canEdit = useAuthStore((s) => s.session?.role === "owner");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["financial-reports", fromDate, toDate],
@@ -189,6 +191,7 @@ export function FinancialReports({ fromDate, toDate }: FinancialReportsProps) {
                   remains.
                 </p>
               )}
+              {canEdit ? (
               <Button
                 type="button"
                 className="h-11"
@@ -204,6 +207,11 @@ export function FinancialReports({ fromDate, toDate }: FinancialReportsProps) {
                   "Post missing journals"
                 )}
               </Button>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Managers can read this report. Only an owner can post changes.
+                </p>
+              )}
             </>
           )}
         </CardContent>

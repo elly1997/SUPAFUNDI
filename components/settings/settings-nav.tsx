@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/authStore";
 
 type SettingsNavItem = {
   label: string;
@@ -75,6 +76,15 @@ export const SETTINGS_NAV: SettingsNavItem[] = [
 
 export function SettingsNav() {
   const pathname = usePathname();
+  const role = useAuthStore((s) => s.session?.role ?? null);
+  const canDownloadBackups = useAuthStore(
+    (s) => s.session?.canDownloadBackups ?? false
+  );
+  const items = SETTINGS_NAV.filter((item) => {
+    if (item.href === "/settings/users") return role === "owner";
+    if (item.href === "/settings/data") return canDownloadBackups;
+    return true;
+  });
 
   return (
     <nav
@@ -85,7 +95,7 @@ export function SettingsNav() {
         Settings
       </p>
       <ul className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
-        {SETTINGS_NAV.map((item) => {
+        {items.map((item) => {
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;

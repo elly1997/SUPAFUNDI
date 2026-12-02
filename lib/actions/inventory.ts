@@ -10,6 +10,7 @@ import {
 import { normalizeProductName } from "@/lib/products/product-name";
 import { getOrgRetailMarginPct } from "@/lib/pricing/org-retail-margin";
 import { generateProductCode } from "@/lib/products/sku";
+import { assertCanAdjustInventory } from "@/lib/server/access-flags";
 import { requireOrgContext } from "@/lib/server/org-context";
 import { requireManagerContext } from "@/lib/server/require-manager";
 import { applyMissingRetailPricesCore } from "@/lib/inventory/apply-missing-retail-prices";
@@ -347,6 +348,8 @@ export async function adjustProductStock(
   try {
     const input = adjustProductStockInput.parse(raw);
     const ctx = await requireOrgContext();
+    const allowed = await assertCanAdjustInventory();
+    if (!allowed.ok) return allowed;
     const supabase = await createServerSupabaseClient();
 
     const { data: product } = await catalogDb(supabase)
@@ -802,6 +805,8 @@ export async function patchProductCatalogField(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const input = catalogPatchInput.parse(raw);
+    const allowed = await assertCanAdjustInventory();
+    if (!allowed.ok) return allowed;
     const { organizationId, outletId, userId } = await resolveCatalogOutletId(
       input.outletId ?? null
     );

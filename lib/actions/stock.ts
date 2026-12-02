@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { listProductPriceCatalog } from "@/lib/actions/inventory";
 import { resolveCategoryName } from "@/lib/products/catalog-grouping";
+import { assertCanAdjustInventory } from "@/lib/server/access-flags";
 import { requireOrgContext } from "@/lib/server/org-context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -817,6 +818,8 @@ export async function setStockQuantity(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const ctx = await requireOrgContext();
+    const allowed = await assertCanAdjustInventory();
+    if (!allowed.ok) return allowed;
     const supabase = await createServerSupabaseClient();
 
     if (newQuantity < 0) {

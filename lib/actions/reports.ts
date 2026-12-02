@@ -1224,6 +1224,8 @@ export async function getOperationalExportCsv(
   outletId?: string | null,
   reconciledDaysOnly = false
 ): Promise<string> {
+  const { assertCanDownloadBackups } = await import("@/lib/server/access-flags");
+  await assertCanDownloadBackups();
   const data = await getOperationalReportsByRange(
     fromDate,
     toDate,

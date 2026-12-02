@@ -80,7 +80,6 @@ import { invalidateStockLevelsQueries } from "@/lib/query/invalidate-stock-queri
 import { applyStockChangeToSummary } from "@/lib/inventory/stock-summary-optimistic";
 import type { StockLevelsSummary } from "@/lib/actions/stock";
 import { useOrgSettingsStore } from "@/stores/orgSettingsStore";
-import { canManageSettings, isUserRole } from "@/lib/auth/roles";
 import { groupCatalogByCategory } from "@/lib/products/catalog-grouping";
 import { fetchOrgOutlets } from "@/lib/api/org-outlets-fetch";
 import { SuggestPurchaseOrderDialog } from "@/components/inventory/suggest-purchase-order-dialog";
@@ -109,8 +108,7 @@ const PAGE_SIZE = 50;
 export function StockPageClient() {
   const outletId = useAuthStore((s) => s.activeOutletId);
   const marginPct = useOrgSettingsStore((s) => s.defaultRetailMarginPct);
-  const role = useAuthStore((s) => s.session?.role ?? null);
-  const canManage = canManageSettings(isUserRole(role ?? "") ? role : null);
+  const canManage = useAuthStore((s) => Boolean(s.session?.canAdjust));
   const queryClient = useQueryClient();
   const [statementRow, setStatementRow] = useState<StockLevelRow | null>(null);
   const [transferRow, setTransferRow] = useState<StockLevelRow | null>(null);
